@@ -13,3 +13,9 @@ for (const project of projects) {
 }
 await writeFile(new URL('../dist/404.html', import.meta.url), html);
 console.log(`Built ${projects.length} static case entry point(s).`);
+for (const route of ['qa', 'automation', 'development', 'support']) {
+  const directory = new URL(`../dist/${route}/`, import.meta.url);
+  await mkdir(directory, { recursive: true });
+  const redirect = '<!doctype html><html lang="ru"><meta charset="utf-8"><title>Опыт работы</title><meta http-equiv="refresh" content="0;url=../#experience"><a href="../#experience">Опыт работы</a></html>';
+  await writeFile(new URL('index.html', directory), route === 'support' ? redirect : html);
+}
