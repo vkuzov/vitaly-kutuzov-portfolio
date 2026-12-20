@@ -1,28 +1,126 @@
 import { useState } from 'react';
-import { TargetArea } from './Effects';
+const amounts = [599, 600, 601];
+export function QADemo() {
+  const [amount, setAmount] = useState(600),
+    [bug, setBug] = useState(false),
+    [ran, setRan] = useState(false);
+  const charge = (x: number) => ((bug ? x > 600 : x >= 600) ? 0 : 150);
+  const cost = charge(amount),
+    err = bug && amount === 600;
+  return (
+    <section className="block" id="qa">
+      <h2>QA-лаборатория</h2>
+      <div>
+        <h3>Бесплатная доставка от 600 ₽</h3>
+        <p>
+          В учебном примере доставка стоит 150 ₽ при заказе дешевле 600 ₽.
+          Включите ошибку и проверьте, на какой сумме покупатель переплатит.
+        </p>
+        <div className="demo">
+          <b>Сумма заказа</b>
+          <div className="choices">
+            {amounts.map((x) => (
+              <button
+                key={x}
+                className={amount === x ? 'selected' : ''}
+                aria-pressed={amount === x}
+                onClick={() => {
+                  setAmount(x);
+                  setRan(false);
+                }}
+              >
+                {x} ₽
+              </button>
+            ))}
+          </div>
+          <label>
+            <input
+              id="bug"
+              type="checkbox"
+              checked={bug}
+              onChange={(e) => {
+                setBug(e.target.checked);
+                setRan(false);
+              }}
+            />
+            Включить ошибку в расчёте
+          </label>
+          <output aria-live="polite" id="price" className={err ? 'bad' : ''}>
+            {`Доставка — ${cost} ₽. Итого — ${cost + amount} ₽.${err ? ' Ошибка! Ожидалось 0 ₽ за доставку.' : ' Расчёт верный.'}`}
+          </output>
+          <button className="btn" id="run" onClick={() => setRan(true)}>
+            Проверить все три суммы
+          </button>
+          <output aria-live="polite" id="results">
+            {ran &&
+              amounts
+                .map((x, i) => {
+                  const expected = [150, 0, 0][i];
+                  return (
+                    x +
+                    ' ₽ · ' +
+                    (charge(x) === expected ? 'Пройдено' : 'Ошибка') +
+                    ' · ожидалось ' +
+                    expected +
+                    ' ₽, получено ' +
+                    charge(x) +
+                    ' ₽'
+                  );
+                })
+                .join('\n')}
+          </output>
+        </div>
+        <details>
+          <summary>Тест-кейс и пример баг-репорта</summary>
+          <p>
+            Проверка границы. Для заказов на 599, 600 и 601 ₽ ожидаю стоимость
+            доставки 150, 0 и 0 ₽ соответственно.
+          </p>
+          <p>
+            Дефект в учебной версии. Добавить товары ровно на 600 ₽ и открыть
+            оформление заказа. Доставка стоит 150 ₽ вместо 0 ₽. Причина —
+            строгое сравнение суммы с порогом. После исправления повторить все
+            три проверки.
+          </p>
+        </details>
+        <details data-s="automation">
+          <summary>ИИ и автоматизация процессов</summary>
+          <p>
+            В Codex и Claude разбираю требования и анализирую ошибки. Формулирую
+            критерии приёмки, проверяю изменения кода и результаты тестов. Через
+            GitHub Actions автоматизирую сборку, проверки и публикацию на
+            REG.RU.
+          </p>
+        </details>
+        <details>
+          <summary>API · пример запроса в Postman</summary>
+          <p>
+            Учебный контракт расчёта доставки. Проверяю статус ответа и
+            стоимость доставки в JSON для граничной суммы.
+          </p>
+          <pre>{`POST /api/delivery/quote
+Content-Type: application/json
 
-const rubles = (value: number) => `${value.toLocaleString('ru-RU')} ₽`;
+{"subtotal": 600}
 
-export default function QADemo() {
-  const [amount, setAmount] = useState(600);
-  const [buggy, setBuggy] = useState(false);
-  const free = buggy ? amount > 600 : amount >= 600;
-  const delivery = free ? 0 : 150;
-  const mismatch = buggy && amount === 600;
-  return <TargetArea><div className="qa-demo">
-    <div className="demo-top"><span className="eyebrow">ИНТЕРАКТИВНЫЙ ПРИМЕР</span><span className="demo-live">Можно менять значения</span></div>
-    <fieldset className="amount-field"><legend>Сумма товаров</legend><div className="amount-options">
-      {[599, 600, 601].map(value => <button key={value} type="button" aria-pressed={amount === value} onClick={() => setAmount(value)}>{rubles(value)}<small>{value === 599 ? 'до границы' : value === 600 ? 'на границе' : 'после границы'}</small></button>)}
-    </div></fieldset>
-    <div className="condition"><span>Условие бесплатной доставки</span><code>сумма {buggy ? '>' : '≥'} 600 ₽</code></div>
-    <div className={`receipt ${mismatch ? 'receipt-error' : ''}`} role="status" aria-live="polite" aria-atomic="true">
-      <div><span>Товары</span><strong>{rubles(amount)}</strong></div>
-      <div><span>Доставка</span><strong className={free ? 'accent' : ''}>{rubles(delivery)}</strong></div>
-      <div className="receipt-total"><span>Итого</span><strong>{rubles(amount + delivery)}</strong></div>
-      <p className="receipt-status">{mismatch ? 'Обнаружено расхождение: ожидается доставка 0 ₽' : free ? 'Порог достигнут · доставка бесплатная' : 'До бесплатной доставки не хватает 1 ₽'}</p>
-    </div>
-    <label className="bug-toggle"><input type="checkbox" checked={buggy} onChange={e => setBuggy(e.target.checked)} /><span>Показать искусственную ошибку «больше 600»</span></label>
-    <p className="fine-print">Учебные данные, не актуальные тарифы кафе. Ошибка придумана для демонстрации и не является найденным дефектом Starfood.</p>
-    <details><summary>Почему проверяю три значения?<span aria-hidden="true">+</span></summary><div className="details-body"><p>Граничные значения помогают заметить разницу между «больше» и «не меньше». Одного значения выше порога недостаточно.</p><ul><li>599 ₽ → доставка 150 ₽, итог 749 ₽.</li><li>600 ₽ → доставка 0 ₽, итог 600 ₽.</li><li>601 ₽ → доставка 0 ₽, итог 601 ₽.</li></ul><p>Искусственное условие «больше 600» ошибается ровно на границе: начисляет 150 ₽ доставки при сумме 600 ₽.</p></div></details>
-  </div></TargetArea>;
+HTTP 200
+{"delivery": 0, "total": 600}`}</pre>
+        </details>
+        <details>
+          <summary>SQL · поиск ошибочных начислений</summary>
+          <p>
+            В учебной таблице заказов ищу платную доставку при достижении
+            порога.
+          </p>
+          <pre>{`SELECT id, subtotal, delivery
+FROM orders
+WHERE subtotal >= 600 AND delivery > 0;`}</pre>
+          <p>
+            Для заказов №1 (599 ₽, доставка 150 ₽), №2 (600 ₽, 150 ₽) и №3 (601
+            ₽, 0 ₽) запрос вернёт только №2.
+          </p>
+        </details>
+      </div>
+    </section>
+  );
 }

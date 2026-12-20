@@ -47,6 +47,9 @@ jobs:
           test -s dist/images/skillbox-certificate.jpg
           test -s dist/materials/starfood-qa.md
           test -s dist/favicon.svg
+          for file in {qa,automation,development,support}/index.html Kutuzov-{all,qa,automation,development}.pdf {400,700}.ttf OFL.txt; do
+            test -s "dist/$file"
+          done
           test -d dist/assets
           grep -q 'src="/assets/' dist/index.html
           grep -q 'href="/assets/' dist/index.html
@@ -108,7 +111,7 @@ jobs:
             test "$(pwd -P)" = "$target" &&
             test -w . ||
               { echo "REG.RU: missing, unwritable or redirected portfolio document root" >&2; exit 1; };
-            for entry in index.html 404.html favicon.svg assets images materials projects; do
+            for entry in index.html 404.html favicon.svg assets images materials projects qa automation development support 400.ttf 700.ttf OFL.txt Kutuzov-all.pdf Kutuzov-qa.pdf Kutuzov-automation.pdf Kutuzov-development.pdf; do
               if test -e "$entry" || test -L "$entry"; then
                 unsafe=$(find "$entry" ! -type d ! -type f -print -quit);
                 if test -n "$unsafe"; then
